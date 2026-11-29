@@ -1,0 +1,289 @@
+HTML
+
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foodstuff Market</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f7f1;color:#183d2b;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#145b3b,#31a66c);color:white;text-align:center;padding:25px}
+h1{margin:0}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:15px}
+button{background:#167447;color:white;border:0;border-radius:9px;padding:12px;cursor:pointer}
+nav button{background:#ffffff30}
+main{max-width:1000px;margin:auto;padding:15px}
+.panel{background:white;border-radius:14px;padding:18px;margin:15px 0}
+.notice{background:#fff0bf;padding:15px;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.card{border:1px solid #ddd;border-radius:12px;padding:15px}
+input,select{width:100%;padding:10px;margin:8px 0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>🥬 Foodstuff Market</h1>
+<p>Közösségi élelmiszer-piactér</p>
+<nav>
+<button onclick="show('market')">Piactér</button>
+<button onclick="show('sell')">Eladás</button>
+<button onclick="show('profile')">Profil</button>
+</nav>
+</header>
+<main>
+<div class="notice">
+<strong>TESZTÜZEM</strong> – A Test-Pi virtuális próbaegyenleg.
+Nem valódi PI, nem Pi Testnet-token, nincs pénzbeli értéke.
+Valódi fizetés és termékátadás nem történik.
+</div>
+
+<section class="panel">
+<h2 id="welcome">Üdvözlünk a piactéren!</h2>
+<h3 id="balance">Egyenleg: —</h3>
+<p>Regisztrációs ajándék: 200 virtuális Test-Pi</p>
+</section>
+
+<section id="market" class="panel">
+<h2>Élelmiszerek</h2>
+<input id="search" placeholder="Termék keresése..." oninput="render()">
+<div id="products" class="grid"></div>
+</section>
+
+<section id="profile" class="panel hidden">
+<h2>Felhasználói profil</h2>
+<div id="registration">
+<input id="username" placeholder="Felhasználónév">
+<button onclick="login()">Tesztprofil létrehozása / belépés</button>
+</div>
+<div id="account" class="hidden">
+<p id="accountName"></p>
+<p id="accountBalance"></p>
+<p>Valódi PI / Pi Wallet – Coming Soon</p>
+<button onclick="logout()">Kilépés</button>
+</div>
+<p><small>Ez még helyi demó, nem biztonságos online regisztráció.</small></p>
+</section>
+
+<section id="sell" class="panel hidden">
+<h2>Új próbahirdetés</h2>
+<input id="productName" placeholder="Termék neve, például kárász">
+<select id="category">
+<option>Halak</option>
+<option>Húsok</option>
+<option>Zöldségek</option>
+<option>Gyümölcsök</option>
+<option>Tojás</option>
+<option>Tejtermékek</option>
+<option>Diófélék</option>
+<option>Méz</option>
+<option>Pékáru</option>
+<option>Egyéb</option>
+</select>
+<input id="price" type="number" min="0.01" step="0.01" placeholder="Ár Test-Pi-ben">
+<input id="quantity" placeholder="Mennyiség, például 1 kg">
+<button onclick="publish()">Próbahirdetés feladása</button>
+</section>
+
+<section id="orders" class="panel hidden">
+<h2>Tranzakciók</h2>
+<div id="history"></div>
+</section>
+</main>
+
+<script>
+const KEY="foodstuff-demo-v1";
+let data;
+try {
+ data=JSON.parse(localStorage.getItem(KEY));
+} catch(e) {}
+
+if(!data || !data.users || !data.products){
+ data={users:{},products:[],orders:[]};
+}
+
+let current=sessionStorage.getItem("foodstuff-user")||"";
+
+const examples=[
+ ["Ponty","Halak",8,"1 kg"],
+ ["Kárász","Halak",5,"1 kg"],
+ ["Csirkehús","Húsok",9,"1 kg"],
+ ["Alma","Gyümölcsök",3,"1 kg"],
+ ["Sárgarépa","Zöldségek",2,"1 kg"],
+ ["Dió","Diófélék",6,"0,5 kg"],
+ ["Tojás","Tojás",4,"10 db"],
+ ["Akácméz","Méz",9,"1 üveg"]
+];
+
+if(!data.products.length){
+ data.products=examples.map((x,i)=>({
+ id:i+1,name:x[0],category:x[1],
+ price:x[2],quantity:x[3],
+ seller:"Bemutató",sold:false
+ }));
+ save();
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+}
+
+function show(id){
+ document.querySelectorAll("main section").forEach(s=>{
+ s.classList.toggle("hidden",s.id!==id);
+ });
+ update();
+}
+
+function login(){
+ const name=document.getElementById("username").value.trim();
+ if(!name){
+  alert("Adj meg egy felhasználónevet!");
+  return;
+ }
+ if(!data.users[name]){
+  data.users[name]={balance:200};
+ }
+ current=name;
+ sessionStorage.setItem("foodstuff-user",name);
+ save();
+ update();
+ show("market");
+}
+
+function logout(){
+ current="";
+ sessionStorage.removeItem("foodstuff-user");
+ update();
+}
+
+function update(){
+ const user=data.users[current];
+ document.getElementById("welcome").textContent=
+ user?"Üdvözlünk, "+current+"!":"Üdvözlünk a piactéren!";
+ document.getElementById("balance").textContent=
+ user?"Egyenleg: "+user.balance.toFixed(2)+" Test-Pi":"Egyenleg: —";
+ document.getElementById("registration").classList.toggle("hidden",!!user);
+ document.getElementById("account").classList.toggle("hidden",!user);
+ if(user){
+  document.getElementById("accountName").textContent=current;
+  document.getElementById("accountBalance").textContent=
+  user.balance.toFixed(2)+" Test-Pi";
+ }
+ render();
+ history();
+}
+
+function render(){
+ const box=document.getElementById("products");
+ const search=document.getElementById("search").value.toLowerCase();
+ box.innerHTML="";
+ const items=data.products.filter(p=>
+  !p.sold && p.name.toLowerCase().includes(search)
+ );
+ if(!items.length){
+  box.textContent="Nincs találat.";
+  return;
+ }
+ items.forEach(p=>{
+  const card=document.createElement("div");
+  card.className="card";
+  const title=document.createElement("h3");
+  title.textContent=p.name;
+  const details=document.createElement("p");
+  details.textContent=p.category+" • "+p.quantity;
+  const price=document.createElement("p");
+  price.textContent=p.price+" Test-Pi";
+  const seller=document.createElement("small");
+  seller.textContent="Eladó: "+p.seller;
+  const btn=document.createElement("button");
+  btn.textContent=p.seller===current?"Saját hirdetés":"Próbavásárlás";
+  btn.disabled=p.seller===current;
+  btn.onclick=()=>buy(p.id);
+  card.append(title,details,price,seller,document.createElement("br"),btn);
+  box.appendChild(card);
+ });
+}
+
+function publish(){
+ if(!data.users[current]){
+  alert("Előbb hozz létre tesztprofilt!");
+  show("profile");
+  return;
+ }
+ const name=document.getElementById("productName").value.trim();
+ const category=document.getElementById("category").value;
+ const price=Number(document.getElementById("price").value);
+ const quantity=document.getElementById("quantity").value.trim();
+ if(!name || !quantity || !Number.isFinite(price) || price<=0){
+  alert("Tölts ki minden mezőt helyesen!");
+  return;
+ }
+ data.products.push({
+  id:Date.now()+Math.random(),
+  name,category,price,quantity,
+  seller:current,sold:false
+ });
+ save();
+ document.getElementById("productName").value="";
+ document.getElementById("price").value="";
+ document.getElementById("quantity").value="";
+ show("market");
+ alert("Próbahirdetés létrehozva!");
+}
+
+function buy(id){
+ if(!data.users[current]){
+  alert("Előbb jelentkezz be!");
+  show("profile");
+  return;
+ }
+ const p=data.products.find(x=>x.id===id);
+ if(!p || p.sold || p.seller===current)return;
+ const buyer=data.users[current];
+ if(buyer.balance<p.price){
+  alert("Nincs elég virtuális Test-Pi!");
+  return;
+ }
+ if(!confirm("Szimulált vásárlás: "+p.name+" – "+p.price+" Test-Pi?"))return;
+ buyer.balance=Math.round((buyer.balance-p.price)*100)/100;
+ if(data.users[p.seller]){
+  data.users[p.seller].balance=
+  Math.round((data.users[p.seller].balance+p.price)*100)/100;
+ }
+ p.sold=true;
+ data.orders.push({
+  buyer:current,seller:p.seller,
+  name:p.name,price:p.price,
+  date:new Date().toLocaleString("hu-HU")
+ });
+ save();
+ update();
+ alert("Próbavásárlás sikeres! Valódi fizetés nem történt.");
+}
+
+function history(){
+ const box=document.getElementById("history");
+ box.innerHTML="";
+ const orders=data.orders.filter(o=>
+  o.buyer===current || o.seller===current
+ );
+ if(!orders.length){
+  box.textContent="Még nincs próbatranzakció.";
+  return;
+ }
+ orders.forEach(o=>{
+  const p=document.createElement("p");
+  p.textContent=o.date+" – "+o.name+" – "+
+  o.price+" Test-Pi – "+
+  (o.buyer===current?"Vásárlás":"Eladás");
+  box.appendChild(p);
+ });
+}
+
+update();
+</script>
+</body>
+</html>
